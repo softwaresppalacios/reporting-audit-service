@@ -26,3 +26,7 @@ clients:
 services:
   tenant-management:
     base-url: ${TENANT_SERVICE_URL:http://localhost:8081/api}
+audit:
+  # Llave compartida para que otros servicios registren eventos sin sesion de usuario (ej. pagos aprobados por SP-Pagos).
+  # Sin valor, la entrada interna queda deshabilitada. Va solo en variables de entorno / .env.
+  internal-key: ${AUDIT_INTERNAL_KEY:}

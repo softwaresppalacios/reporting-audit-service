@@ -20,6 +20,9 @@ import static org.springframework.http.HttpStatus.FORBIDDEN;
 public class AuditController {
   private final AuditService auditService;
 
+  @org.springframework.beans.factory.annotation.Value("${audit.internal-key:}")
+  private String internalKey;
+
   /** Lo llaman los otros servicios con la sesion del usuario que hizo la accion; el autor sale de esa sesion. */
   @PostMapping
   @ResponseStatus(HttpStatus.CREATED)
@@ -30,6 +33,25 @@ public class AuditController {
     @Valid @RequestBody AuditEventRequest event
   ) {
     auditService.record(tenantId, userUuid, userName, event);
+  }
+
+  /**
+   * Eventos de otros servicios sin sesion de usuario (pagos aprobados por el webhook de SP-Pagos, acciones del super
+   * administrador). Solo con la llave interna (AUDIT_INTERNAL_KEY); sin llave configurada siempre responde 403.
+   */
+  @PostMapping("/internal")
+  @ResponseStatus(HttpStatus.CREATED)
+  public void recordInternal(
+    @RequestHeader(value = "X-Internal-Key", required = false) String key,
+    @Valid @RequestBody InternalAuditEventRequest event
+  ) {
+    if (internalKey == null || internalKey.isBlank() || key == null
+      || !java.security.MessageDigest.isEqual(internalKey.getBytes(java.nio.charset.StandardCharsets.UTF_8), key.getBytes(java.nio.charset.StandardCharsets.UTF_8))) {
+      throw new ResponseStatusException(FORBIDDEN, "No autorizado");
+    }
+    String actor = event.actorName() == null || event.actorName().isBlank() ? "Sistema" : event.actorName().trim();
+    auditService.record(event.tenantId(), event.actorUuid(), actor,
+      new AuditEventRequest(event.action(), event.entityType(), event.entityRef(), event.details(), event.source()));
   }
 
   /** Consulta: solo propietario o administrador. Por defecto los ultimos 7 dias. */

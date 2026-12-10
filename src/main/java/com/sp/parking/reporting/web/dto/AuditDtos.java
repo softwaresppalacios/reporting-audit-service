@@ -18,6 +18,18 @@ public final class AuditDtos {
     @Size(max = 60) String source
   ) {}
 
+  /** Evento de un servicio interno: trae el parqueadero y el autor porque no hay sesion de usuario (ej. "SP-Pagos"). */
+  public record InternalAuditEventRequest(
+    @jakarta.validation.constraints.NotNull UUID tenantId,
+    UUID actorUuid,
+    @Size(max = 120) String actorName,
+    @NotBlank @Size(max = 40) String action,
+    @Size(max = 40) String entityType,
+    @Size(max = 120) String entityRef,
+    @Size(max = 1000) String details,
+    @Size(max = 60) String source
+  ) {}
+
   public record AuditEntry(
     Long id,
     Instant createdAt,

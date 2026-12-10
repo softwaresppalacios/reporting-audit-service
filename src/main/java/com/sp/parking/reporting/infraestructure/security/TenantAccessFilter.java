@@ -47,7 +47,9 @@ public class TenantAccessFilter extends OncePerRequestFilter {
 
   @Override
   protected boolean shouldNotFilter(HttpServletRequest request) {
-    return !request.getRequestURI().startsWith("/api/") || HttpMethod.OPTIONS.matches(request.getMethod());
+    // /api/audit/internal no usa sesion: lo protege la llave interna en AuditController.
+    return !request.getRequestURI().startsWith("/api/") || HttpMethod.OPTIONS.matches(request.getMethod())
+      || "/api/audit/internal".equals(request.getRequestURI());
   }
 
   @Override
